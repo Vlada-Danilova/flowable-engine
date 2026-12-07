@@ -24,6 +24,7 @@ tags:
 - name: "Database tables"
 - name: "Deployment"
 - name: "Engine"
+- name: "EngineProperties"
 - name: "Event subscriptions"
 - name: "Executions"
 - name: "Forms"
@@ -2343,6 +2344,93 @@ paths:
           description: "Indicates the engine info is returned."
           schema:
             $ref: "#/definitions/ProcessEngineInfoResponse"
+      security:
+      - basicAuth: []
+  /management/engine-properties:
+    get:
+      tags:
+      - "EngineProperties"
+      summary: "Get all engine properties"
+      description: ""
+      operationId: "getEngineProperties"
+      produces:
+      - "application/json"
+      parameters: []
+      responses:
+        200:
+          description: "Indicates that engine properties were found and returned."
+          schema:
+            type: "object"
+            additionalProperties:
+              type: "string"
+      security:
+      - basicAuth: []
+    post:
+      tags:
+      - "EngineProperties"
+      summary: "Create a new engine property"
+      description: ""
+      operationId: "createEngineProperty"
+      produces:
+      - "application/json"
+      parameters:
+      - in: "body"
+        name: "body"
+        required: false
+        schema:
+          $ref: "#/definitions/PropertyRequestBody"
+      responses:
+        201:
+          description: "Indicates the property is created"
+        409:
+          description: "Indicates the property already exists"
+      security:
+      - basicAuth: []
+  /management/engine-properties/{engineProperty}:
+    put:
+      tags:
+      - "EngineProperties"
+      summary: "Update an engine property"
+      description: ""
+      operationId: "updateEngineProperty"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "engineProperty"
+        in: "path"
+        required: true
+        type: "string"
+      - in: "body"
+        name: "body"
+        required: false
+        schema:
+          $ref: "#/definitions/PropertyRequestBody"
+      responses:
+        200:
+          description: "Indicates the property is updated"
+        404:
+          description: "Indicates the property is not found"
+      security:
+      - basicAuth: []
+    delete:
+      tags:
+      - "EngineProperties"
+      summary: "Delete an engine property"
+      description: ""
+      operationId: "deleteEngineProperty"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "engineProperty"
+        in: "path"
+        required: true
+        type: "string"
+      responses:
+        204:
+          description: "Indicates the property was found and has been deleted. Response-body\
+            \ is intentionally empty."
+        404:
+          description: "Indicates the requested property was not found."
       security:
       - basicAuth: []
   /management/jobs:
@@ -10101,6 +10189,13 @@ definitions:
     type: "object"
   ProcessInstanceVariableResource:
     type: "object"
+  PropertyRequestBody:
+    type: "object"
+    properties:
+      name:
+        type: "string"
+      value:
+        type: "string"
   QueryVariable:
     type: "object"
     properties:
