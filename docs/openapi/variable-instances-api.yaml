@@ -1,0 +1,301 @@
+openapi: 3.1.0
+info:
+  title: Flowable REST API
+  description: |-
+    # flowable / flowəb(ə)l /
+
+    - a compact and highly efficient workflow and Business Process Management (BPM) platform for developers, system admins and business users.
+    - a lightning fast, tried and tested BPMN 2 process engine written in Java. It is Apache 2.0 licensed open source, with a committed community.
+    - can run embedded in a Java application, or as a service on a server, a cluster, and in the cloud. It integrates perfectly with Spring. With a rich Java and REST API, it is the ideal engine for orchestrating human or system activities.
+  contact:
+    name: Flowable
+    url: http://www.flowable.org/
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  version: v1
+servers:
+- url: /flowable-rest/service
+tags:
+- name: History
+- name: Query
+- name: Runtime
+paths:
+  /runtime/variable-instances:
+    get:
+      tags:
+      - History
+      summary: List of variable instances
+      description: For all 'Like' parameters the '%' wildcard character must be URL-encoded as '%25' (for example '?nameLike=acme%25' to match names starting with 'acme').
+      operationId: listVariableInstances
+      parameters:
+      - name: processInstanceId
+        in: query
+        description: The process instance id of the variable instance.
+        required: false
+        schema:
+          type: string
+      - name: taskId
+        in: query
+        description: The task id of the variable instance.
+        required: false
+        schema:
+          type: string
+      - name: excludeTaskVariables
+        in: query
+        description: Indication to exclude the task variables from the result.
+        required: false
+        schema:
+          type: boolean
+      - name: excludeLocalVariables
+        in: query
+        description: Indication to exclude local variables or not.
+        required: false
+        schema:
+          type: boolean
+      - name: variableName
+        in: query
+        description: The variable name of the variable instance.
+        required: false
+        schema:
+          type: string
+      - name: variableNameLike
+        in: query
+        description: The variable name using the like operator for the variable instance.
+        required: false
+        schema:
+          type: string
+      - name: executionId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: The field to sort by. Defaults to 'variableName'.
+        required: false
+        schema:
+          type: string
+          enum:
+          - processInstanceId
+          - variableName
+          default: variableName
+      - name: order
+        in: query
+        description: The sort order, either 'asc' or 'desc'. Defaults to 'asc'.
+        required: false
+        schema:
+          type: string
+          default: asc
+      - name: start
+        in: query
+        description: Index of the first row to fetch. Defaults to 0.
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        description: Number of rows to fetch, starting from start. Defaults to 10.
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        '200':
+          description: Indicates that variable instances could be queried.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponseVariableInstanceResponse'
+        '400':
+          description: Indicates an parameter was passed in the wrong format. The status-message contains additional information.
+      security:
+      - basicAuth: []
+  /query/variable-instances:
+    post:
+      tags:
+      - History
+      - Query
+      summary: Query for variable instances
+      description: All supported JSON parameter fields allowed are exactly the same as the parameters found for getting a collection of variable instances, but passed in as JSON-body arguments rather than URL-parameters to allow for more advanced querying and preventing errors with request-uri’s that are too long.
+      operationId: queryVariableInstances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariableInstanceQueryRequest'
+      responses:
+        '200':
+          description: Indicates request was successful and the tasks are returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponseVariableInstanceResponse'
+        '400':
+          description: Indicates an parameter was passed in the wrong format. The status-message contains additional information.
+      security:
+      - basicAuth: []
+  /runtime/variable-instances/{varInstanceId}/data:
+    get:
+      tags:
+      - Runtime
+      summary: Get the binary data for a variable instance
+      description: The response body contains the binary value of the variable. When the variable is of type binary, the content-type of the response is set to application/octet-stream, regardless of the content of the variable or the request accept-type header. In case of serializable, application/x-java-serialized-object is used as content-type.
+      operationId: getVariableInstanceData
+      parameters:
+      - name: varInstanceId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Indicates the variable instance was found and the requested variable data is returned.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/x-java-serialized-object:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Indicates the requested variable instance was not found or the variable instance does not have a variable with the given name or the variable does not have a binary stream available. Status message provides additional information.
+      security:
+      - basicAuth: []
+components:
+  schemas:
+    DataResponseVariableInstanceResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariableInstanceResponse'
+        total:
+          type: integer
+          format: int64
+        start:
+          type: integer
+          format: int32
+        sort:
+          type: string
+        order:
+          type: string
+        size:
+          type: integer
+          format: int32
+    VariableInstanceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: '14'
+        processInstanceId:
+          type: string
+          example: '5'
+        processInstanceUrl:
+          type: string
+          example: http://localhost:8182/history/historic-process-instances/5
+        taskId:
+          type: string
+          example: '6'
+        executionId:
+          type: string
+        variable:
+          $ref: '#/components/schemas/RestVariable'
+    RestVariable:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the variable
+          example: myVariable
+        type:
+          type: string
+          description: Type of the variable.
+          example: string
+        value:
+          description: Value of the variable.
+          example: test
+        valueUrl:
+          type: string
+          example: http://....
+        valueUnresolvable:
+          type: boolean
+          description: Whether the value of the variable could not be resolved, e.g. because its serialized value can no longer be read.
+          example: false
+        scope:
+          type: string
+          description: Scope of the variable.
+          enum:
+          - local
+          - global
+          example: global
+    VariableInstanceQueryRequest:
+      type: object
+      properties:
+        start:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        sort:
+          type: string
+          description: The field to sort by. Defaults to 'variableName'.
+          enum:
+          - processInstanceId
+          - variableName
+        order:
+          type: string
+        excludeTaskVariables:
+          type: boolean
+        taskId:
+          type: string
+        executionId:
+          type: string
+        processInstanceId:
+          type: string
+        variableName:
+          type: string
+        variableNameLike:
+          type: string
+        excludeLocalVariables:
+          type: boolean
+        variables:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryVariable'
+    QueryVariable:
+      type: object
+      properties:
+        name:
+          type: string
+        operation:
+          type: string
+          enum:
+          - equals
+          - notEquals
+          - equalsIgnoreCase
+          - notEqualsIgnoreCase
+          - like
+          - likeIgnoreCase
+          - greaterThan
+          - greaterThanOrEquals
+          - lessThan
+          - lessThanOrEquals
+          - exists
+          - notExists
+        value: {}
+        type:
+          type: string
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
